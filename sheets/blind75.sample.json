@@ -1,0 +1,23 @@
+{
+  "slug": "blind75-sample",
+  "name": "Blind 75 (starter file, 15 of 75)",
+  "author": "The Blind 75 list, widely attributed to Yangshun Tay. This starter file has 15 of its 75 problems; adding the rest is an open contribution.",
+  "source_url": "",
+  "items": [
+    {"key":"two-sum","title":"Two Sum","url":"https://leetcode.com/problems/two-sum/","platform":"leetcode","topic":"arrays","difficulty":"easy"},
+    {"key":"best-time-to-buy-and-sell-stock","title":"Best Time to Buy and Sell Stock","url":"https://leetcode.com/problems/best-time-to-buy-and-sell-stock/","platform":"leetcode","topic":"arrays","difficulty":"easy"},
+    {"key":"contains-duplicate","title":"Contains Duplicate","url":"https://leetcode.com/problems/contains-duplicate/","platform":"leetcode","topic":"arrays","difficulty":"easy"},
+    {"key":"product-of-array-except-self","title":"Product of Array Except Self","url":"https://leetcode.com/problems/product-of-array-except-self/","platform":"leetcode","topic":"arrays","difficulty":"medium"},
+    {"key":"maximum-subarray","title":"Maximum Subarray","url":"https://leetcode.com/problems/maximum-subarray/","platform":"leetcode","topic":"arrays","difficulty":"medium"},
+    {"key":"valid-anagram","title":"Valid Anagram","url":"https://leetcode.com/problems/valid-anagram/","platform":"leetcode","topic":"strings","difficulty":"easy"},
+    {"key":"valid-parentheses","title":"Valid Parentheses","url":"https://leetcode.com/problems/valid-parentheses/","platform":"leetcode","topic":"stack","difficulty":"easy"},
+    {"key":"binary-search","title":"Binary Search","url":"https://leetcode.com/problems/binary-search/","platform":"leetcode","topic":"binary search","difficulty":"easy"},
+    {"key":"reverse-linked-list","title":"Reverse Linked List","url":"https://leetcode.com/problems/reverse-linked-list/","platform":"leetcode","topic":"linked list","difficulty":"easy"},
+    {"key":"merge-two-sorted-lists","title":"Merge Two Sorted Lists","url":"https://leetcode.com/problems/merge-two-sorted-lists/","platform":"leetcode","topic":"linked list","difficulty":"easy"},
+    {"key":"linked-list-cycle","title":"Linked List Cycle","url":"https://leetcode.com/problems/linked-list-cycle/","platform":"leetcode","topic":"linked list","difficulty":"easy"},
+    {"key":"invert-binary-tree","title":"Invert Binary Tree","url":"https://leetcode.com/problems/invert-binary-tree/","platform":"leetcode","topic":"trees","difficulty":"easy"},
+    {"key":"maximum-depth-of-binary-tree","title":"Maximum Depth of Binary Tree","url":"https://leetcode.com/problems/maximum-depth-of-binary-tree/","platform":"leetcode","topic":"trees","difficulty":"easy"},
+    {"key":"climbing-stairs","title":"Climbing Stairs","url":"https://leetcode.com/problems/climbing-stairs/","platform":"leetcode","topic":"dynamic programming","difficulty":"easy"},
+    {"key":"number-of-islands","title":"Number of Islands","url":"https://leetcode.com/problems/number-of-islands/","platform":"leetcode","topic":"graphs","difficulty":"medium"}
+  ]
+}

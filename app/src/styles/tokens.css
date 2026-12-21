@@ -1,0 +1,40 @@
+/*
+ * Design tokens. Dark is the default theme. Every colour in the app comes
+ * from here, so a light theme later is a token swap.
+ */
+:root {
+  --ink: #0f1324;
+  --surface: #171c33;
+  --surface-2: #1f2542;
+  --line: #2c3358;
+  --text: #eceaf4;
+  --muted: #9a9cb8;
+  --highlight: #ffd54a;
+  --highlight-ink: #1b1600;
+
+  /* Derived surface, hairline, and highlight tokens. */
+  --ink-elevated: #13182c;
+  --surface-elevated: #232a4b;
+  --line-subtle: rgb(44 51 88 / 0.55);
+  --highlight-soft: rgb(255 213 74 / 0.12);
+  --highlight-ring: rgb(255 213 74 / 0.42);
+  --ink-backdrop: rgb(15 19 36 / 0.76);
+
+  /* Status colours: small badges only, never large backgrounds. */
+  --easy: #5cd6b0;
+  --medium: #ffb454;
+  --hard: #ff7a90;
+  --error: var(--hard);
+
+  --menu-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --size-xs: 0.8125rem;
+
+  color-scheme: dark;
+}
+
+/* Keep small UI text >= 14px on phones and tablets. */
+@media (width < 64rem) {
+  :root {
+    --size-xs: 0.875rem;
+  }
+}
