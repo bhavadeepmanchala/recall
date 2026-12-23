@@ -10,6 +10,9 @@ const REQUIRED_ENV_VARS = [
   'RLS_USER_B_PASSWORD',
 ]
 
+// Postgres "insufficient_privilege": what a row-level security rejection returns.
+const RLS_DENIED = '42501'
+
 /**
  * Checks that all required environment variables are non-empty.
  * Returns the list of missing variable names without ever returning their values.
@@ -42,160 +45,124 @@ function makeClient(url, anonKey) {
 async function main() {
   console.warn('WARNING: Run this script only against a dedicated test Supabase project, never production.')
 
-  const missing = getMissingEnvVars(process.env)
+  const env = process.env
+  const missing = getMissingEnvVars(env)
   if (missing.length > 0) {
     console.error(`FAIL: Missing required environment variables: ${missing.join(', ')}`)
     process.exit(1)
   }
 
-  const url = process.env.VITE_SUPABASE_URL
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const userAEmail = process.env.RLS_USER_A_EMAIL
-  const userAPassword = process.env.RLS_USER_A_PASSWORD
-  const userBEmail = process.env.RLS_USER_B_EMAIL
-  const userBPassword = process.env.RLS_USER_B_PASSWORD
-
-  const clientA = makeClient(url, anonKey)
-  const clientB = makeClient(url, anonKey)
-  const anonClient = makeClient(url, anonKey)
+  const client = () => makeClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
+  const clientA = client()
+  const clientB = client()
+  const anonClient = client()
 
   const results = []
-  let createdProblemId = null
-  let createdReviewLogId = null
-  let userAId = null
-
   const record = (label, passed, detail = '') => {
     results.push({ label, passed })
     console.log(formatCheckResult(label, passed, detail))
   }
 
-  try {
-    const signInA = await clientA.auth.signInWithPassword({
-      email: userAEmail,
-      password: userAPassword,
-    })
-    if (signInA.error || !signInA.data.user) {
-      record('(a) User A sign-in', false, signInA.error?.message ?? 'no user returned')
-      return
+  const signIn = async (supabase, name, email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error || !data.user) {
+      record(`User ${name} sign-in`, false, error?.message ?? 'no user returned')
+      return null
     }
-    userAId = signInA.data.user.id
-
-    // (a) Signed in as A, insert a problem and a review log; A can read both.
-    const insertProblem = await clientA
-      .from('user_problems')
-      .insert({
-        user_id: userAId,
-        platform: 'leetcode',
-        problem_slug: `rls-verify-${Date.now()}`,
-        title: 'RLS Verify Test Problem',
-        difficulty: 'easy',
-        topics: ['arrays'],
-        next_review_at: new Date().toISOString(),
-      })
-      .select('id')
-      .single()
-
-    if (insertProblem.error || !insertProblem.data) {
-      record('(a) User A insert & read user_problems and review_logs', false, insertProblem.error?.message ?? 'insert failed')
-      return
-    }
-    createdProblemId = insertProblem.data.id
-
-    const insertLog = await clientA
-      .from('review_logs')
-      .insert({
-        user_id: userAId,
-        problem_id: createdProblemId,
-        rating: 'good',
-      })
-      .select('id')
-      .single()
-
-    if (insertLog.error || !insertLog.data) {
-      record('(a) User A insert & read user_problems and review_logs', false, insertLog.error?.message ?? 'review_logs insert failed')
-      return
-    }
-    createdReviewLogId = insertLog.data.id
-
-    const readProblemA = await clientA.from('user_problems').select('id').eq('id', createdProblemId)
-    const readLogA = await clientA.from('review_logs').select('id').eq('id', createdReviewLogId)
-    const aCanRead =
-      !readProblemA.error &&
-      readProblemA.data?.length === 1 &&
-      !readLogA.error &&
-      readLogA.data?.length === 1
-    record('(a) User A insert & read user_problems and review_logs', aCanRead)
-
-    // Sign in as B
-    const signInB = await clientB.auth.signInWithPassword({
-      email: userBEmail,
-      password: userBPassword,
-    })
-    if (signInB.error || !signInB.data.user) {
-      record('(b) User B cannot read User A rows', false, signInB.error?.message ?? 'User B sign-in failed')
-      return
-    }
-
-    // (b) Signed in as B, select on user_problems and review_logs returns no rows belonging to A.
-    const bSelectProblems = await clientB.from('user_problems').select('id').eq('id', createdProblemId)
-    const bSelectLogs = await clientB.from('review_logs').select('id').eq('id', createdReviewLogId)
-    const bSeesNoARows =
-      !bSelectProblems.error &&
-      (bSelectProblems.data?.length ?? 0) === 0 &&
-      !bSelectLogs.error &&
-      (bSelectLogs.data?.length ?? 0) === 0
-    record('(b) User B cannot read User A rows', bSeesNoARows)
-
-    // (c) B trying to update or delete A's problem affects 0 rows.
-    const bUpdate = await clientB
-      .from('user_problems')
-      .update({ title: 'Tampered' })
-      .eq('id', createdProblemId)
-      .select('id')
-    const bDelete = await clientB
-      .from('user_problems')
-      .delete()
-      .eq('id', createdProblemId)
-      .select('id')
-    const cAffectedZero =
-      (bUpdate.data?.length ?? 0) === 0 &&
-      (bDelete.data?.length ?? 0) === 0
-    record('(c) User B update/delete on User A problem affects 0 rows', cAffectedZero)
-
-    // (d) B inserting a row with A's user_id is rejected.
-    const bInsertAsA = await clientB.from('user_problems').insert({
-      user_id: userAId,
-      platform: 'leetcode',
-      problem_slug: `rls-verify-spoof-${Date.now()}`,
-      title: 'Spoofed Problem',
-      difficulty: 'easy',
-      topics: ['arrays'],
-      next_review_at: new Date().toISOString(),
-    })
-    record('(d) User B insert with User A user_id is rejected', Boolean(bInsertAsA.error))
-
-    // (e) With no session, selects return no data or are denied.
-    const anonProblems = await anonClient.from('user_problems').select('id').eq('id', createdProblemId)
-    const anonLogs = await anonClient.from('review_logs').select('id').eq('id', createdReviewLogId)
-    const anonBlocked =
-      (Boolean(anonProblems.error) || (anonProblems.data?.length ?? 0) === 0) &&
-      (Boolean(anonLogs.error) || (anonLogs.data?.length ?? 0) === 0)
-    record('(e) Unauthenticated select returns no data or is denied', anonBlocked)
-  } finally {
-    // (f) Delete test rows at the end, even if a check fails.
-    let cleanupOk = true
-    if (createdReviewLogId) {
-      const delLog = await clientA.from('review_logs').delete().eq('id', createdReviewLogId)
-      if (delLog.error) cleanupOk = false
-    }
-    if (createdProblemId) {
-      const delProblem = await clientA.from('user_problems').delete().eq('id', createdProblemId)
-      if (delProblem.error) cleanupOk = false
-    }
-    record('(f) Cleanup test rows', cleanupOk)
+    return data.user.id
   }
 
-  process.exit(allChecksPassed(results) ? 0 : 1)
+  const problemRow = (userId, title) => ({
+    user_id: userId,
+    title,
+    platform: 'leetcode',
+    topic: 'arrays',
+    difficulty: 'easy',
+  })
+  const logRow = (userId, problemId) => ({
+    user_id: userId,
+    user_problem_id: problemId,
+    rating: 3,
+    interval_after: 1,
+  })
+
+  let problemId = null
+
+  try {
+    const userAId = await signIn(clientA, 'A', env.RLS_USER_A_EMAIL, env.RLS_USER_A_PASSWORD)
+    if (!userAId) return
+    const userBId = await signIn(clientB, 'B', env.RLS_USER_B_EMAIL, env.RLS_USER_B_PASSWORD)
+    if (!userBId) return
+    if (userAId === userBId) {
+      record('Test accounts are different', false, 'A and B are the same user')
+      return
+    }
+
+    // (a) A inserts a problem and a review log, and can read both.
+    const problem = await clientA
+      .from('user_problems')
+      .insert(problemRow(userAId, 'RLS verify test problem'))
+      .select('id')
+      .single()
+    if (problem.error) {
+      record('(a) User A insert and read', false, problem.error.message)
+      return
+    }
+    problemId = problem.data.id
+
+    const log = await clientA.from('review_logs').insert(logRow(userAId, problemId)).select('id').single()
+    if (log.error) {
+      record('(a) User A insert and read', false, log.error.message)
+      return
+    }
+
+    const readProblem = () => clientA.from('user_problems').select('title').eq('id', problemId)
+    const readLog = () => clientA.from('review_logs').select('rating').eq('id', log.data.id)
+    const ownProblem = await readProblem()
+    const ownLog = await readLog()
+    record('(a) User A insert and read', ownProblem.data?.length === 1 && ownLog.data?.length === 1)
+
+    // (b) B sees none of A's rows.
+    const bProblems = await clientB.from('user_problems').select('id').eq('id', problemId)
+    const bLogs = await clientB.from('review_logs').select('id').eq('id', log.data.id)
+    record(
+      '(b) User B cannot read User A rows',
+      !bProblems.error && !bLogs.error && bProblems.data.length === 0 && bLogs.data.length === 0,
+    )
+
+    // (c) B's updates and deletes change nothing. Confirmed by reading back as A.
+    await clientB.from('user_problems').update({ title: 'Tampered' }).eq('id', problemId)
+    await clientB.from('review_logs').update({ rating: 1 }).eq('id', log.data.id)
+    await clientB.from('review_logs').delete().eq('id', log.data.id)
+    await clientB.from('user_problems').delete().eq('id', problemId)
+    const afterProblem = await readProblem()
+    const afterLog = await readLog()
+    record(
+      '(c) User B cannot update or delete User A rows',
+      afterProblem.data?.[0]?.title === 'RLS verify test problem' && afterLog.data?.[0]?.rating === 3,
+    )
+
+    // (d) B cannot insert rows as A, or attach a review to A's problem.
+    const spoof = await clientB.from('user_problems').insert(problemRow(userAId, 'Spoofed problem'))
+    record('(d) User B insert as User A is rejected', spoof.error?.code === RLS_DENIED, spoof.error?.code)
+    const attach = await clientB.from('review_logs').insert(logRow(userBId, problemId))
+    record('(d) User B review on User A problem is rejected', attach.error?.code === RLS_DENIED, attach.error?.code)
+
+    // (e) With no session, nothing is readable.
+    const anonProblems = await anonClient.from('user_problems').select('id').eq('id', problemId)
+    const anonLogs = await anonClient.from('review_logs').select('id').eq('id', log.data.id)
+    const hidden = (r) => r.error?.code === RLS_DENIED || (!r.error && r.data.length === 0)
+    record('(e) Signed-out reads return nothing', hidden(anonProblems) && hidden(anonLogs))
+  } finally {
+    // (f) Deleting the problem also deletes its review logs (on delete cascade).
+    let cleanupOk = true
+    if (problemId) {
+      const removed = await clientA.from('user_problems').delete().eq('id', problemId)
+      cleanupOk = !removed.error
+    }
+    record('(f) Cleanup test rows', cleanupOk)
+    process.exitCode = allChecksPassed(results) ? 0 : 1
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
