@@ -51,10 +51,11 @@ See [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) for the full step-by-step s
 
 ## Where things stand
 
-Phases 1 to 5 are done: the landing page, Today, Problems, Sheets, the dashboard, and real accounts via `SupabaseRepository` (tested against a mocked Supabase client; run [docs/MANUAL_TEST_SUPABASE.md](docs/MANUAL_TEST_SUPABASE.md) against a live project to verify end-to-end). Next up:
+The landing page, Today, Problems, Sheets, the dashboard and real accounts
+through Supabase all work. Open work is listed in
+[docs/ISSUES.md](docs/ISSUES.md).
 
-- Phase 6: polish, as described in [docs/OPUS_INSTRUCTIONS.md](docs/OPUS_INSTRUCTIONS.md).
-- "Follow sheet" is saved in the browser only for now.
+"Follow sheet" is saved in the browser only for now.
 
 ## Project layout
 
