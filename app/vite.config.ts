@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
     // Sheets live in the repo's top-level sheets/ folder; the dev server may read that folder and nothing else outside the app.
     server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../sheets'] } },
     test: {
+      env: { VITE_DATA_SOURCE: 'mock' },
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       css: false,
