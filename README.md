@@ -71,4 +71,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick an issue from [docs/ISSUES.md
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Third-party libraries and adapted UI components under other terms are listed in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

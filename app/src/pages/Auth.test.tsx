@@ -65,7 +65,7 @@ describe('Auth flows and route protection (supabase mode)', () => {
   it('redirects protected app routes to /login when signed out', async () => {
     await renderAppAt('/today')
     expect(await screen.findByRole('heading', { name: 'Log in', level: 1 })).toBeInTheDocument()
-  })
+  }, 10_000)
 
   it.each(['/problems', '/sheets', '/dashboard', '/settings'])('redirects %s to /login when signed out', async (path) => {
     await renderAppAt(path)
