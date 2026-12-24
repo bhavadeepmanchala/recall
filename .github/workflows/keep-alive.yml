@@ -1,0 +1,40 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: github.repository == 'bhavadeepmanchala/recall'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read user_problems via Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "Missing SUPABASE_URL or SUPABASE_ANON_KEY repository secret." >&2
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          for i in 1 2 3; do
+            status=$(curl -sS -o /dev/null -w "%{http_code}" \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+              "${BASE_URL}/rest/v1/user_problems?select=id&limit=1")
+            echo "Request ${i}: HTTP ${status}"
+            if [ "${status}" -lt 200 ] || [ "${status}" -ge 300 ]; then
+              echo "Keep-alive request ${i} failed with HTTP ${status}" >&2
+              exit 1
+            fi
+            if [ "${i}" -lt 3 ]; then
+              sleep 2
+            fi
+          done

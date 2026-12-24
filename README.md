@@ -4,6 +4,8 @@
 
 Recall is a free, open-source DSA revision platform. You log the problems you solve, rate how well you remembered them, and Recall schedules the next revision using spaced repetition, so a problem you solved in week 1 doesn't vanish by week 6.
 
+**Live demo:** _Deployment link coming soon_
+
 > Status: early. The first release is being built. See [docs/ISSUES.md](docs/ISSUES.md) for the roadmap and open tasks.
 
 ## What it does
