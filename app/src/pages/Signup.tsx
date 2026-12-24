@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router'
-import { BrandCurve, Button, buttonClasses, Card, Input, Logo } from '../components/ui'
+import { BrandCurve, Button, buttonClasses, Card, Input, Logo, PasswordInput } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { errorMessage } from '../lib/errors'
 
@@ -113,10 +113,9 @@ export default function Signup() {
                 error={errors.email}
                 required
               />
-              <Input
+              <PasswordInput
                 id={`${formId}-password`}
                 label="Password"
-                type="password"
                 autoComplete="new-password"
                 hint="At least 8 characters."
                 value={password}

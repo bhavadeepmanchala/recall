@@ -174,6 +174,39 @@ describe('Auth flows and route protection (supabase mode)', () => {
       expect(link).toHaveAttribute('href', '/signup')
     }
   })
+
+  it.each([
+    { path: '/login', autoComplete: 'current-password' },
+    { path: '/signup', autoComplete: 'new-password' },
+  ])('toggles password visibility via click and keyboard without submitting on $path', async ({ path, autoComplete }) => {
+    const user = userEvent.setup()
+    const signInSpy = vi.spyOn(testState.repo, 'signIn')
+    const signUpSpy = vi.spyOn(testState.repo, 'signUp')
+
+    await renderAppAt(path)
+    const passwordInput = await screen.findByLabelText('Password')
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    expect(passwordInput).toHaveAttribute('autocomplete', autoComplete)
+
+    const toggle = screen.getByRole('button', { name: 'Show password' })
+    expect(toggle).toHaveAttribute('type', 'button')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(toggle)
+    expect(passwordInput).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
+
+    passwordInput.focus()
+    await user.tab()
+    const hideToggle = screen.getByRole('button', { name: 'Hide password' })
+    expect(hideToggle).toHaveFocus()
+    await user.keyboard(' ')
+
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    expect(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute('aria-pressed', 'false')
+    expect(signInSpy).not.toHaveBeenCalled()
+    expect(signUpSpy).not.toHaveBeenCalled()
+  })
 })
 
 describe('Settings in mock mode and cache clear', () => {
