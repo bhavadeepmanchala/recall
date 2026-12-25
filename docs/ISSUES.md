@@ -4,7 +4,7 @@ Labels: `easy` (a few hours, good first issue), `medium` (a day or two), `hard` 
 
 ## Easy
 1. **Dark and light theme toggle** `easy`. Done when: a toggle in Settings swaps token values, choice persists, both themes pass contrast.
-2. **Add the remaining 60 Blind 75 problems** `easy`. Done when: `sheets/blind75.json` has all 75 items in the documented format and every link opens.
+2. **Add the remaining 60 Blind 75 problems** `easy`. Done when: `sheets/blind75.sample.json` has all 75 items in the documented format and every link opens.
 3. **Add NeetCode 150 as a sheet** `easy`. Done when: a valid sheet file exists with author credit and checked links.
 4. **Export problems to CSV** `easy`. Done when: a button on Problems downloads a CSV with all fields.
 5. **Import problems from CSV** `easy`. Done when: a file in the export format is validated and imported, with a clear error for bad rows.
