@@ -52,7 +52,7 @@ export default function SheetsSection() {
     {
       name: 'Striver A2Z',
       fullCount: '450+',
-      issueLabel: 'Issue #10 · Medium',
+      issueLabel: 'Issue #8 · Medium',
       description: 'Full step-by-step DSA sheet grouped by topic. Needs verified links and difficulty tags.',
     },
   ]

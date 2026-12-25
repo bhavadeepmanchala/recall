@@ -9,7 +9,7 @@ List every borrowed component here: name, source, licence, where it's used. Vers
 | React, React DOM | npm `react`, `react-dom` | MIT | Whole app |
 | React Router | npm `react-router` | MIT | Routing (`src/routes.tsx`) |
 | Framer Motion | npm `framer-motion` | MIT | In-app motion, list transitions, and toasts only |
-| GSAP (with ScrollTrigger) | npm `gsap` | GSAP Standard "no charge" licence ([terms](https://gsap.com/standard-license)). **Not covered by Recall's MIT licence** and not an OSI open-source licence. | Landing page only: PillNav hover fill, HeroCurve draw, Meridian metro curve scrub, and Mirador card stack, loaded lazily |
+| GSAP (with ScrollTrigger) | npm `gsap` | GSAP Standard "no charge" licence ([terms](https://gsap.com/standard-license)). **Not covered by Recall's MIT licence** and not an OSI open-source licence. | Landing page only, loaded dynamically: `LandingNav` pill hover fill, `HeroCurve` draw-on, and `CurveSection` / `LoopSection` ScrollTrigger scrub |
 | Supabase JS | npm `@supabase/supabase-js` | MIT | `SupabaseRepository` |
 | Bricolage Grotesque (variable) | npm `@fontsource-variable/bricolage-grotesque` | SIL Open Font License 1.1 | Display font: page titles, landing headlines (Latin subset, `font-display: swap`, preloaded) |
 | Geist (variable) | npm `@fontsource-variable/geist` | SIL Open Font License 1.1 | Body and UI font (Latin subset, `font-display: swap`) |

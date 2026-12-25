@@ -23,7 +23,7 @@ const UPCOMING_SHEETS = [
   },
   {
     title: 'Striver A2Z',
-    issueNumber: 10,
+    issueNumber: 8,
     level: 'medium' as const,
     meta: '450+ problems · topic grouped',
     description: 'Full step-by-step DSA sheet grouped by topic. Needs verified links and difficulty tags.',

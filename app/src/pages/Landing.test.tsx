@@ -101,7 +101,7 @@ describe('Landing', () => {
     const user = userEvent.setup()
     renderLanding()
     expect(await screen.findByText('Not built yet')).toBeInTheDocument()
-    expect(await screen.findByText('#21')).toBeInTheDocument()
+    expect(await screen.findByText('#19')).toBeInTheDocument()
     const btn = await screen.findByRole('button', { name: /How does the scheduler work/ })
     expect(btn).toHaveAttribute('aria-pressed', 'false')
     await user.click(btn)
