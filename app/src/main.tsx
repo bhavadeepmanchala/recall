@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { registerPreloadRecovery } from './lib/preloadRecovery'
 import './styles/global.css'
+
+registerPreloadRecovery()
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Missing #root element in index.html.')

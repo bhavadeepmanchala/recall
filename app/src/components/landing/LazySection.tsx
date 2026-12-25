@@ -1,4 +1,34 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '../ui'
+
+class SectionErrorBoundary extends Component<{ minHeight: string; children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          style={{ minHeight: this.props.minHeight }}
+          className="mx-auto flex max-w-landing items-center justify-center px-4 py-12 sm:px-8"
+        >
+          <div role="alert" className="flex max-w-md flex-col items-start gap-4 rounded-card border border-line bg-surface p-6">
+            <p className="text-sm text-muted">
+              This section couldn’t load. Reload to get the latest version.
+            </p>
+            <Button type="button" variant="secondary" size="sm" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 /**
  * Renders the semantic `<section id=...>` shell immediately so anchor navigation
@@ -54,7 +84,13 @@ export function LazySection({
       style={{ minHeight }}
       className={className ?? 'scroll-mt-16 border-t border-line outline-none'}
     >
-      {visible ? <Suspense fallback={placeholder}>{children}</Suspense> : placeholder}
+      {visible ? (
+        <SectionErrorBoundary minHeight={minHeight}>
+          <Suspense fallback={placeholder}>{children}</Suspense>
+        </SectionErrorBoundary>
+      ) : (
+        placeholder
+      )}
     </section>
   )
 }

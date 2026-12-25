@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Outlet, type RouteObject } from 'react-router'
 import { AppLayout } from './components/layout/AppLayout'
 import { AuthProvider } from './components/layout/AuthProvider'
+import { RouteError } from './components/layout/RouteError'
 import { GuestRoute, ProtectedRoute } from './components/layout/RouteGuards'
 import Dashboard from './pages/Dashboard'
 import NotFound from './pages/NotFound'
@@ -31,6 +32,7 @@ function AuthRoot() {
 export const routes: RouteObject[] = [
   {
     element: <AuthRoot />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <Lazy><Landing /></Lazy> },
       {
