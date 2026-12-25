@@ -1,58 +1,50 @@
-# Recall: UI design rules (strict)
+# Recall: UI design rules
 
-These rules are binding. If something isn't covered, choose the option that is quieter and more consistent with what already exists.
+These rules describe the UI as implemented in `app/src`. Match existing patterns and tokens when adding or editing components.
 
-## Concept
-Recall is about memory. The one memorable thing is the **forgetting curve**: a line that decays over time and jumps back up each time you review. The landing page brings that curve to life through scroll-driven storytelling, while the app stays dense, precise, and quiet.
-
-Feel: a late-night study desk. Ink-blue dark background, highlighter-yellow accent (`#FFD54A`), hairline borders, big confident type, and tabular numerals.
-
-## Colour tokens (define in `src/styles/tokens.css`, dark is default)
-
-| Token | Hex / Value | Use |
-|---|---|---|
-| `--ink` | `#0F1324` | page background |
-| `--ink-elevated` | `#13182C` | sticky table headers, auth brand panel |
-| `--surface` | `#171C33` | cards, panels |
-| `--surface-2` | `#1F2542` | hover, raised, inputs |
-| `--surface-elevated` | `#232A4B` | active segment hover |
-| `--line` | `#2C3358` | hairline borders, dividers |
-| `--line-subtle` | `rgb(44 51 88 / 0.55)` | faint chart rules |
-| `--text` | `#ECEAF4` | primary text |
-| `--muted` | `#9A9CB8` | secondary text |
-| `--highlight` | `#FFD54A` | primary buttons, active nav, the curve |
-| `--highlight-ink` | `#1B1600` | text on highlight |
-| `--highlight-soft` | `rgb(255 213 74 / 0.12)` | selected filter/segment tint |
-| `--highlight-ring` | `rgb(255 213 74 / 0.42)` | highlight focus/outline ring |
-| `--ink-backdrop` | `rgb(15 19 36 / 0.76)` | modal dialog backdrop |
-
-Status colours (badges and subtle hover tints only): easy `#5CD6B0`, medium `#FFB454`, hard `#FF7A90`. Errors reuse hard. Contrast meets WCAG AA.
+## Tokens and theming (`src/styles/tokens.css`, `src/styles/global.css`)
+- Dark is the default theme (`color-scheme: dark`). All colours live in `src/styles/tokens.css`:
+  - Surfaces: `--ink` (`#0f1324`), `--ink-elevated` (`#13182c`), `--surface` (`#171c33`), `--surface-2` (`#1f2542`), `--surface-elevated` (`#232a4b`), `--ink-backdrop` (`rgb(15 19 36 / 0.76)`).
+  - Lines & text: `--line` (`#2c3358`), `--line-subtle` (`rgb(44 51 88 / 0.55)`), `--text` (`#eceaf4`), `--muted` (`#9a9cb8`).
+  - Accent: `--highlight` (`#ffd54a`), `--highlight-ink` (`#1b1600`), `--highlight-soft` (`rgb(255 213 74 / 0.12)`), `--highlight-ring` (`rgb(255 213 74 / 0.42)`).
+  - Status (badges, rating hovers, errors): `--easy` (`#5cd6b0`), `--medium` (`#ffb454`), `--hard` (`#ff7a90`), `--error` (`var(--hard)`).
+  - Shadow: `--menu-shadow` (`0 12px 32px rgb(0 0 0 / 0.45)`).
+- Tailwind v4 `@theme inline` in `src/styles/global.css` resets default palettes, fonts, radii, text sizes, shadows, and container widths (`--*: initial`) so only token-backed utilities are available (`rounded-input` `6px`, `rounded-card` `12px`, `rounded-pill` `999px`, `max-w-landing`/`max-w-app` `1200px`, `max-w-prose` `62ch`).
 
 ## Typography
-- Display: **Bricolage Grotesque** (variable, Latin subset, `font-display: swap`, preloaded).
-- Body and UI: **Geist** (variable, Latin subset, `font-display: swap`, `tabular-nums` for numbers).
-- Monospace: **Geist Mono** (variable, Latin subset, `font-display: swap`), used strictly for the landing quick-start code block.
-- Sentence case everywhere. No emoji, no all-caps labels, no arrows appended to button text.
+- **Display (`.font-title`):** `Bricolage Grotesque Variable` (Latin subset, `font-display: swap`, `letter-spacing: -0.025em`, `font-weight: 650`), loaded in `src/styles/global.css`.
+- **Body & UI:** `Geist Variable` (Latin subset, `font-display: swap`), loaded in `src/styles/global.css`. Use `.tabular` (`font-variant-numeric: tabular-nums`) for counts, dates, intervals, and stats.
+- **Monospace:** `Geist Mono Variable` (Latin subset, `font-display: swap`), loaded in `src/components/landing/landing.css` inside the lazy Landing chunk for the quick-start code block.
+- **Text sizes:** `--text-xs` (`0.8125rem` desktop, `0.875rem` below `64rem`), `--text-sm` (`0.9375rem`), `--text-base` (`1rem`), `--text-lg` (`1.125rem`), `--text-xl` (`1.5rem`), `--text-2xl` (`2rem`), `--text-3xl` (`3rem`), `--text-hero` (`clamp(3rem, 7vw, 5.5rem)`).
+- Use sentence case everywhere.
 
-## Landing page (`src/pages/Landing.tsx`, lazy chunk)
-Floating **PillNav** with GSAP rising circular hover fill (`The curve`, `Sheets`, `Extension`, `Contribute`, `Start revising`). Below-the-fold sections load via `React.lazy` + `IntersectionObserver` with reserved heights.
+## Controls, accessibility, and shared UI (`src/components/ui/`)
+- Global `:focus-visible` applies a `2px solid var(--highlight)` outline with `2px` offset.
+- Interactive controls use at least a `44px` (`min-h-11`) touch target on mobile; `PasswordInput` uses a `min-h-11 min-w-11` `type="button"` eye/eye-off toggle (`aria-label="Show password"` / `"Hide password"`).
+- Form fields (`Input`, `PasswordInput`, `Select`, `Textarea`) share `Field` and `fieldStyles.ts` (`controlClasses`, `describedBy`).
+- Use inline SVGs (`aria-hidden="true"` when decorative) instead of external icon libraries.
 
-Sections in order:
-1. **Hero:** `"Solve it once. Keep it for good."` with generous vertical-padded `.recall-highlighter` swipe on `"for good."`, unboxed `HeroCurve` SVG driven by the shared `scheduler.ts` curve (`Day 2, 7, 20, 53`), soft Halftone dot-matrix cursor field (`HeroHalftoneCanvas`), and metadata strip with `"SM-2-style scheduler"`.
-2. **Chapter 1 — The curve decays (`CurveSection`):** Pinned ~300vh (`pin: true`, `scrub: 0.7`) chapter with continuous yellow progress rail, single active narration beat cross-fading on the left (`Day 0` → `Day 2` → `Day 7` → `Day 20` → `Day 53` computed from `lib/scheduler.ts`), and fixed telemetry chart on the right (`Day`, `Reviews`, `Recall`, `Next gap`, labelled `"Illustrative model, not your data."`).
-3. **Chapter 2 — The loop (`LoopSection`):** Pinned ~250vh (`pin: true`, `scrub: 0.7`) chapter playing one `Two Sum` Today card through entry → 4-button interval preview → `Good` press highlight → clean collapse → `"Reviewed 1 of 1. Next review in 5 days."`.
-4. **Proof strip (`ProofSection`):** Centralized in `src/data/proof.ts` with real counts only (Vitest passing tests, 6 platforms, 1 starter sheet, 19 open issues in `docs/ISSUES.md`, MIT licence, 0 accounts needed in demo mode).
-5. **Sheets (`SheetsSection`):** 3D Coverflow Gallery with Blind 75 (`15 of 75 problems in this file`), `"Click side cards or drag"` caption below controls, plus NeetCode 150 and Striver A2Z `"Needs a contributor"` cards.
-6. **Extension (`ExtensionSection`):** Calm summary with balanced heading wrapping, flush right-aligned static popup preview, `"Not built yet"` badge linking to issues.
-7. **Contribute (`ContributeSection`):** Reactive Grid canvas backdrop, Geist Mono quick-start block (`cd recall/app`) with Copy button, and Easy / Medium / Hard grouped issues from `src/data/issues.ts`.
-8. **FAQ and footer (`FaqFooterSection`):** Tidewell scripted Q&A chat using `<button aria-pressed>` controls and `aria-live="polite"` answer panel across 7 honest questions + plain footer.
+## Layout and app screens
+- **Shell (`src/components/layout/AppLayout.tsx`):** `max-w-app` (`1200px`) main area with a skip-to-content button, `PageHeader` (`border-b border-line`), `ToastProvider`, a sticky `240px` (`md:w-60`) left rail (`bg-ink-elevated`) on desktop, and a fixed 5-tab bottom bar (`bg-ink/95 backdrop-blur-md`, `min-h-14` tabs) on mobile. Shows live `Today` due count, streak, and `"Demo data"` (mock) or `"Cloud sync"` (Supabase) link.
+- **Today (`src/pages/Today.tsx`, `ReviewCard.tsx`):** Two-column desktop layout (`minmax(0,1fr)` + `340px` session cockpit). `ReviewCard` shows platform/difficulty badges, overdue left border (`border-l-medium`), and a 4-segment interval rating bar (`Again`, `Hard`, `Good`, `Easy`) with live next-interval previews. Cleared state shows `MiniCurve` and next review countdown.
+- **Problems (`src/pages/Problems.tsx`, `ProblemDialog.tsx`):** Inline search + `FilterPopover` toolbar above a sticky-header sortable table on desktop and stacked cards on mobile. `ProblemDialog` includes a segmented `"How did it feel?"` control (`Struggled`, `Okay`, `Smooth`).
+- **Sheets (`src/pages/Sheets.tsx`, `SheetDetail.tsx`):** Lists bundled sheets (plus upcoming contributor-needed sheets) with `ProgressBar` and difficulty badges; `SheetDetail` groups items by topic with topic-jump pills and one-tap add.
+- **Dashboard (`src/pages/Dashboard.tsx`):** 4-cell hairline-divided KPI ledger, 14-day SVG bar chart with hover readout, topic strength bars, and weakest-topic links to `/problems`.
+- **Login & Signup (`src/pages/Login.tsx`, `src/pages/Signup.tsx`):** `lg:grid-cols-2` split layout with `BrandCurve` panel on desktop and animated `Card` form using `Input` and `PasswordInput`.
+- **Settings & 404 (`src/pages/Settings.tsx`, `src/pages/NotFound.tsx`):** Two-column hairline-divided `Settings` sections (Account + read-only Scheduling model); minimal `NotFound` page with `MiniCurve`.
 
-## App screens
-Motion is Framer Motion only (`150–250ms easeOut`, `<MotionConfig reducedMotion="user">`). No GSAP or pointer-trail code inside app routes.
-- **Shell:** `1200px` max width, elevated `240px` left rail on desktop (`bg-ink-elevated`) and 5-tab bar on mobile with sliding `layoutId` active indicator, live due-count badge, streak, `"Demo data"` reset pill (mock mode) or `"Cloud sync"` link (Supabase mode), and 180ms `easeOut` route transitions.
-- **Today:** Two columns on desktop: active-card emphasized `ReviewCard` queue (amber overdue left accent, reps + ease readout, `whileTap` 4-segment interval rating bar) + sticky elevated Session cockpit (`0 of N reviewed` animated progress bar, hairline-divided metrics with overdue count, `MiniCurve`). Cleared state shows `MiniCurve` + `"All caught up. Next review in N days."`.
-- **Problems:** Borderless inline search + `FilterPopover` toolbar above a sticky-header sortable table (`Problem`, `Platform`, `Topic`, `Difficulty`, `Next review`, `Reps`, `Actions`), stacked mobile cards, segmented `"How did it feel?"` control with live first-review preview.
-- **Sheets:** Clean rows (`Blind 75` title + `Starter file, 15 of 75` badge + difficulty split badges), sticky `SheetDetail` progress header with topic-jump pills, and topic-grouped problem rows.
-- **Dashboard:** Unified 4-cell hairline-divided KPI ledger, 14-day plain SVG bar chart with interactive bar hover readout, hairline-divided topic strength bars, and weakest topics linking into `/problems?topic=...`.
-- **Login & Signup:** Split desktop layout with static `BrandCurve` panel on the left, animated card on mobile/desktop.
-- **Settings, 404, skeletons & toasts:** Full-width 2-column hairline-divided Settings ledger (`Account` with `"Reset demo data"` in mock mode, read-only `Scheduling model`), matching `NotFound`, skeleton loading blocks, and Framer Motion toasts.
+## Landing page (`src/pages/Landing.tsx`)
+- **Nav (`LandingNav.tsx`):** Floating PillNav (`The curve`, `Sheets`, `Extension`, `Contribute`, `Start revising`) with GSAP circular hover fill, `IntersectionObserver` active pill, and Escape-dismissible mobile menu.
+- **Hero:** `"Solve it once. Keep it for good."` with `.recall-highlighter` swipe on `"for good."`, `HeroHalftoneCanvas` (or static dot-grid fallback), `HeroCurve` SVG driven by `lib/curve.ts`, `UserCursor` (`[data-cursor-label]` pill, hero only), and 5-item metadata strip.
+- **Chapters 1 & 2 (`CurveSection.tsx`, `LoopSection.tsx`):** Mounted eagerly with `Landing.tsx` to avoid scroll-pin layout jumps. On desktop (`min-width: 1024px`, `min-height: 680px`, fine pointer, hover, no reduced motion), GSAP `ScrollTrigger` (`pin: true`, `scrub: 0.7`) drives narration beats and curve/card progress; otherwise renders a static stacked fallback.
+- **Lazy sections (`LazySection.tsx`):** Below-the-fold sections load via `React.lazy` + `IntersectionObserver`:
+  1. `ProofSection.tsx` — 5 facts from `src/data/proof.ts`.
+  2. `SheetsSection.tsx` — 3D coverflow (`Blind 75` from `sheets/blind75.sample.json`, plus `NeetCode 150` and `Striver A2Z` contributor cards) with arrow-key and swipe support.
+  3. `ExtensionSection.tsx` — summary + static extension popup preview + `"Not built yet"` badge linking to issues.
+  4. `ContributeSection.tsx` — `ReactiveGrid` canvas + static grid backdrop, short pitch, GitHub issues & `CONTRIBUTING.md` links via `repoLink()`, `Geist Mono` quick-start block with Copy button, and Easy/Medium/Hard cards from `src/data/issues.ts`.
+  5. `FaqFooterSection.tsx` — 7-question `aria-pressed` / `aria-live="polite"` Q&A panel and footer.
+
+## Animation rules
+- `App.tsx` wraps routes in `<MotionConfig reducedMotion="user">`. `src/styles/global.css` collapses CSS animations/transitions under `@media (prefers-reduced-motion: reduce)`.
+- **App routes:** Framer Motion only (`180–200ms easeOut` route/indicator transitions, `whileTap` on rating buttons, toast transitions) and CSS `@keyframes` (`recall-dialog-in`). No GSAP or pointer-trail effects in app routes.
+- **Landing page:** GSAP (`LandingNav`, `HeroCurve`, `CurveSection`, `LoopSection`) and `requestAnimationFrame` canvases (`HeroHalftoneCanvas`, `ReactiveGrid`, `UserCursor`) only run when reduced motion is off and pointer/viewport conditions match; canvases pause when offscreen or hidden and cap DPR at `2`.
