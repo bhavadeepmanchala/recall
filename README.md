@@ -6,20 +6,21 @@ Recall is a free, open-source DSA revision platform. You log the problems you so
 
 **Live demo:**  https://recall-chi-three.vercel.app/
 
-> Status: early. The first release is being built. See [docs/ISSUES.md](docs/ISSUES.md) for the roadmap and open tasks.
+> Status: first release is live. New contributors are welcome; see the [open issues](https://github.com/bhavadeepmanchala/recall/issues).
 
 ## What it does
 
 - Log problems from any platform (LeetCode, Codeforces, CodeChef, GeeksforGeeks, HackerRank, other)
+- Search, filter, edit and delete your problems, and keep your own notes
 - Rate recall (Again, Hard, Good, Easy) and get the next review date automatically
 - A "Due today" list so you know exactly what to revise
-- Follow a sheet (Blind 75, NeetCode 150, Striver A2Z) and track your progress through it
+- Follow a problem sheet and track your progress (Blind 75 starter with 15 of 75 problems; NeetCode 150 and Striver A2Z need contributors)
 - A dashboard with streaks, topic strength and weak topics
 - Planned: a browser extension that logs problems for you as you solve them
 
 ## Tech
 
-TypeScript, React, Vite, Tailwind, Framer Motion, Supabase (auth and Postgres), Vitest.
+TypeScript, React, Vite, Tailwind, Framer Motion, GSAP, Supabase (auth and Postgres), Vitest.
 
 ## Run it locally
 
@@ -51,11 +52,7 @@ See [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) for the full step-by-step s
 | `VITE_DATA_SOURCE` | `mock` (sample data in the browser, no account) or `supabase` |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Your own Supabase project, for `supabase` mode |
 
-## Where things stand
-
-The landing page, Today, Problems, Sheets, the dashboard and real accounts
-through Supabase all work. Open work is listed in
-[docs/ISSUES.md](docs/ISSUES.md).
+## Current limits
 
 "Follow sheet" is saved in the browser only for now.
 
@@ -70,7 +67,7 @@ docs/       product, architecture, UI rules, issues
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick an issue from [docs/ISSUES.md](docs/ISSUES.md) labelled `easy`, `medium` or `hard`.
+Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick an [open issue](https://github.com/bhavadeepmanchala/recall/issues) labelled `easy`, `medium` or `hard`. Comment on it and wait to be assigned before you start.
 
 ## License
 
