@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
-import { Badge, Button } from '../components/ui'
+import { Badge, Button, Input } from '../components/ui'
 import { resetDemoData } from '../data'
 import { useAuth } from '../hooks/useAuth'
+import { parseDailyReviewLimit, useDailyReviewLimit } from '../hooks/useDailyReviewLimit'
 import { useTheme, type Theme } from '../hooks/useTheme'
 import { useToast } from '../hooks/useToast'
 import { cn } from '../lib/cn'
@@ -19,8 +20,32 @@ export default function Settings() {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [theme, setTheme] = useTheme()
+  const [dailyLimit, setDailyLimit] = useDailyReviewLimit()
+  const [draftState, setDraftState] = useState<{ value: string; syncedLimit: number | null }>(() => ({
+    value: dailyLimit === null ? '' : String(dailyLimit),
+    syncedLimit: dailyLimit,
+  }))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const draft = draftState.syncedLimit === dailyLimit ? draftState.value : dailyLimit === null ? '' : String(dailyLimit)
+  const isInvalidDraft = draft.trim() !== '' && parseDailyReviewLimit(draft) === null
+  const limitHint = isInvalidDraft
+    ? 'Enter a whole number of 1 or more. Treated as unlimited.'
+    : dailyLimit !== null
+      ? `Showing up to ${dailyLimit} ${dailyLimit === 1 ? 'problem' : 'problems'} per day. Overflow rolls over to tomorrow.`
+      : 'Unlimited. All due problems appear on Today.'
+
+  const handleLimitChange = (raw: string) => {
+    const parsed = parseDailyReviewLimit(raw)
+    setDraftState({ value: raw, syncedLimit: parsed })
+    setDailyLimit(parsed)
+  }
+
+  const handleClearLimit = () => {
+    setDraftState({ value: '', syncedLimit: null })
+    setDailyLimit(null)
+  }
 
   const handleSignOut = async () => {
     setPending(true)
@@ -76,6 +101,42 @@ export default function Settings() {
                   </button>
                 )
               })}
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-daily-limit" className="grid gap-6 py-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12">
+          <div className="flex flex-col gap-1">
+            <h2 id="settings-daily-limit" className="font-title text-xl">
+              Daily review limit
+            </h2>
+            <p className="text-sm text-muted">
+              Cap how many due problems appear on Today each day. Saved in this browser. Leave empty for unlimited.
+            </p>
+          </div>
+
+          <div className="flex flex-col items-start gap-4 rounded-card border border-line bg-surface p-5 sm:p-6">
+            <div className="flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0 flex-1">
+                <Input
+                  label="Problems per day"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Unlimited"
+                  autoComplete="off"
+                  value={draft}
+                  hint={limitHint}
+                  onChange={(event) => handleLimitChange(event.target.value)}
+                />
+              </div>
+              <Button
+                variant="secondary"
+                onClick={handleClearLimit}
+                disabled={dailyLimit === null && draft === ''}
+                className="sm:mt-6.5"
+              >
+                Unlimited
+              </Button>
             </div>
           </div>
         </section>

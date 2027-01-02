@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { repository, type Confidence, type NewProblem, type Problem, type ProblemPatch, type Rating } from '../data'
-import { notifyProblemsChanged, subscribeProblemCacheClear, subscribeProblemsChanged } from '../data/problemCache'
+import { notifyProblemsChanged, notifyReviewCommitted, subscribeProblemCacheClear, subscribeProblemsChanged } from '../data/problemCache'
 import { errorMessage } from '../lib/errors'
 
 function sortProblems(problems: Problem[]): Problem[] {
@@ -87,6 +87,7 @@ export function useProblems() {
 
   const review = useCallback(async (id: string, rating: Rating) => {
     const updated = await repository.reviewProblem(id, rating)
+    notifyReviewCommitted()
     replace(updated)
     notifyProblemsChanged()
     return updated
