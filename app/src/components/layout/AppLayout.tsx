@@ -1,12 +1,14 @@
 import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { repository } from '../../data'
-import { subscribeProblemCacheClear, subscribeProblemsChanged } from '../../data/problemCache'
+import { repository, type Problem, type ReviewLog } from '../../data'
+import { subscribeProblemCacheClear, subscribeProblemsChanged, subscribeReviewCommitted } from '../../data/problemCache'
 import { useAuth } from '../../hooks/useAuth'
+import { useDailyReviewLimit } from '../../hooks/useDailyReviewLimit'
 import { useToday } from '../../hooks/useToday'
 import { cn } from '../../lib/cn'
-import { addDays } from '../../lib/dates'
+import { buildDailyQueue, countReviewsOnDay } from '../../lib/dailyQueue'
+import { addDays, type IsoDate } from '../../lib/dates'
 import { currentStreak } from '../../lib/stats'
 import { Logo, ToastProvider } from '../ui'
 
@@ -26,37 +28,90 @@ function NavIcon({ d }: { d: string }) {
   )
 }
 
+interface ShellSummaryState {
+  problems: Problem[] | null
+  reviews: ReviewLog[] | null
+  pendingCommitted: number
+  loadedForCommit: number
+  committedDay: IsoDate
+}
+
 function useShellSummary() {
   const today = useToday()
-  const [summary, setSummary] = useState<{ dueCount: number | null; streak: number | null }>({ dueCount: null, streak: null })
+  const [dailyLimit] = useDailyReviewLimit()
+  const [state, setState] = useState<ShellSummaryState>({
+    problems: null,
+    reviews: null,
+    pendingCommitted: 0,
+    loadedForCommit: 0,
+    committedDay: today,
+  })
+  const commitSeqRef = useRef(0)
+  const dayRef = useRef<IsoDate>(today)
 
   useEffect(() => {
     let active = true
+    if (dayRef.current !== today) {
+      dayRef.current = today
+      commitSeqRef.current = 0
+    }
     const load = () => {
+      const requestSeq = commitSeqRef.current
       Promise.all([repository.listProblems(), repository.listReviews(addDays(today, -365))])
         .then(([problems, reviews]) => {
           if (!active) return
-          const dueCount = problems.filter((p) => p.dueOn <= today).length
-          const streak = currentStreak(reviews, today)
-          setSummary({ dueCount, streak })
+          setState((prev) => {
+            if (prev.committedDay === today && requestSeq < prev.loadedForCommit) return prev
+            return {
+              problems,
+              reviews,
+              pendingCommitted: Math.max(0, commitSeqRef.current - requestSeq),
+              loadedForCommit: requestSeq,
+              committedDay: today,
+            }
+          })
         })
         .catch(() => {
           // Leave shell summary quiet on load failures; the active page shows the error.
         })
     }
     load()
+    const unsubCommit = subscribeReviewCommitted(() => {
+      commitSeqRef.current += 1
+      setState((prev) => ({
+        ...prev,
+        pendingCommitted: (prev.committedDay === today ? prev.pendingCommitted : 0) + 1,
+        committedDay: today,
+      }))
+    })
     const unsubClear = subscribeProblemCacheClear(() => {
-      setSummary({ dueCount: null, streak: null })
+      commitSeqRef.current = 0
+      setState({
+        problems: null,
+        reviews: null,
+        pendingCommitted: 0,
+        loadedForCommit: 0,
+        committedDay: today,
+      })
     })
     const unsubChange = subscribeProblemsChanged(load)
     return () => {
       active = false
+      unsubCommit()
       unsubClear()
       unsubChange()
     }
   }, [today])
 
-  return summary
+  return useMemo(() => {
+    const pendingCommitted = state.committedDay === today ? state.pendingCommitted : 0
+    const dueCount =
+      state.problems && state.reviews
+        ? buildDailyQueue(state.problems, countReviewsOnDay(state.reviews, today) + pendingCommitted, today, dailyLimit).queue.length
+        : null
+    const streak = state.reviews ? currentStreak(state.reviews, today) : null
+    return { dueCount, streak }
+  }, [state, today, dailyLimit])
 }
 
 /** App frame: quiet left rail on desktop with sliding active indicator, tab bar on mobile. */

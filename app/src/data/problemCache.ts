@@ -4,6 +4,7 @@
  */
 const clearListeners = new Set<() => void>()
 const changeListeners = new Set<() => void>()
+const reviewCommitListeners = new Set<() => void>()
 
 export function subscribeProblemCacheClear(listener: () => void): () => void {
   clearListeners.add(listener)
@@ -25,4 +26,16 @@ export function subscribeProblemsChanged(listener: () => void): () => void {
 
 export function notifyProblemsChanged(): void {
   for (const listener of changeListeners) listener()
+}
+
+/** Fired synchronously after a rating succeeds, in the same turn as replacing the problem. */
+export function subscribeReviewCommitted(listener: () => void): () => void {
+  reviewCommitListeners.add(listener)
+  return () => {
+    reviewCommitListeners.delete(listener)
+  }
+}
+
+export function notifyReviewCommitted(): void {
+  for (const listener of reviewCommitListeners) listener()
 }
