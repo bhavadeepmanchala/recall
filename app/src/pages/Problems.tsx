@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
 import { filterProblems, NO_FILTERS, type DueFilter, type Filters } from '../components/problems/filterProblems'
+import { Highlight } from '../components/problems/Highlight'
 import { ProblemDialog } from '../components/problems/ProblemDialog'
 import { ReviewHistoryDialog } from '../components/problems/ReviewHistoryDialog'
 import { Badge, Button, Card, Dialog, DifficultyBadge, EmptyState, FilterPopover, Input, Menu, PlatformBadge, SkeletonBlock } from '../components/ui'
@@ -17,6 +18,7 @@ import { cn } from '../lib/cn'
 import type { IsoDate } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { formatDate, formatDue } from '../lib/format'
+import { matchSnippet, searchPattern } from '../lib/search'
 
 type SortKey = 'title' | 'platform' | 'topic' | 'difficulty' | 'dueOn' | 'reps'
 type SortDir = 'asc' | 'desc'
@@ -55,13 +57,26 @@ function sortList(list: Problem[], key: SortKey, dir: SortDir): Problem[] {
   })
 }
 
-function ProblemTitle({ problem }: { problem: Problem }) {
-  if (!problem.url) return <span className="font-medium [overflow-wrap:anywhere]">{problem.title}</span>
+function ProblemTitle({ problem, pattern }: { problem: Problem; pattern: RegExp | null }) {
+  const title = <Highlight text={problem.title} pattern={pattern} />
+  if (!problem.url) return <span className="font-medium [overflow-wrap:anywhere]">{title}</span>
   return (
     <a href={problem.url} target="_blank" rel="noreferrer" className="rounded-input font-medium [overflow-wrap:anywhere] underline-offset-4 hover:text-highlight hover:underline">
-      {problem.title}
+      {title}
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
+  )
+}
+
+/** The part of the notes that matches the search. Shows nothing when the notes don't match. */
+function NotesMatch({ problem, pattern }: { problem: Problem; pattern: RegExp | null }) {
+  const snippet = pattern && problem.notes ? matchSnippet(problem.notes, pattern) : null
+  if (!snippet) return null
+  return (
+    <p className="line-clamp-2 max-w-[44ch] text-xs text-muted lg:min-w-[16ch] [overflow-wrap:anywhere]">
+      <span className="sr-only">Notes: </span>
+      <Highlight text={snippet} pattern={pattern} />
+    </p>
   )
 }
 
@@ -131,6 +146,7 @@ export default function Problems() {
   const topics = useMemo(() => [...new Set((problems ?? []).map((p) => p.topic))].sort(), [problems])
   const topicValues = filters.topic !== 'all' && !topics.includes(filters.topic) ? [...topics, filters.topic] : topics
   const topicOptions = [{ value: 'all', label: 'All topics' }, ...topicValues.map((value) => ({ value, label: value }))]
+  const pattern = useMemo(() => searchPattern(filters.query), [filters.query])
   const filteredList = useMemo(() => (problems ? filterProblems(problems, filters, today) : []), [problems, filters, today])
   const visible = useMemo(() => sortList(filteredList, sort.key, sort.dir), [filteredList, sort])
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
@@ -247,7 +263,7 @@ export default function Problems() {
                 <Input
                   label="Search problems"
                   type="search"
-                  placeholder="Title or topic"
+                  placeholder="Title, topic or notes"
                   value={filters.query}
                   onChange={(event) => set('query', event.target.value)}
                 />
@@ -303,7 +319,8 @@ export default function Problems() {
                     {visible.map((problem) => (
                       <motion.tr key={problem.id} {...rowMotion} className="border-b border-line transition-colors duration-150 last:border-b-0 hover:bg-surface-2/75">
                         <td className="px-4 py-3">
-                          <ProblemTitle problem={problem} />
+                          <ProblemTitle problem={problem} pattern={pattern} />
+                          <NotesMatch problem={problem} pattern={pattern} />
                         </td>
                         <td className="px-4 py-3">
                           <PlatformBadge platform={problem.platform} />
@@ -331,7 +348,8 @@ export default function Problems() {
                 {visible.map((problem) => (
                   <motion.li key={problem.id} {...rowMotion} className="flex items-start gap-2 border-b border-line p-4 pr-2 last:border-b-0">
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
-                      <ProblemTitle problem={problem} />
+                      <ProblemTitle problem={problem} pattern={pattern} />
+                      <NotesMatch problem={problem} pattern={pattern} />
                       <div className="flex flex-wrap items-center gap-2">
                         <PlatformBadge platform={problem.platform} />
                         <DifficultyBadge difficulty={problem.difficulty} />

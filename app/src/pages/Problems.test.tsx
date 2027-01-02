@@ -213,13 +213,74 @@ describe('Problems', () => {
   })
 })
 
+function wideScreen() {
+  vi.mocked(window.matchMedia).mockImplementation(
+    (query: string) =>
+      ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+  )
+}
+
+describe.each([
+  { layout: 'cards', wide: false },
+  { layout: 'table', wide: true },
+])('searching in the $layout', ({ wide }) => {
+  const marks = () => [...document.querySelectorAll('mark')].map((mark) => mark.textContent)
+
+  beforeEach(() => {
+    repository = useFreshRepository()
+  })
+
+  async function search(query: string, notes?: string) {
+    if (notes) {
+      const twoSum = (await repository.listProblems()).find((p) => p.title === 'Two Sum')
+      await repository.updateProblem(twoSum?.id ?? '', { notes })
+    }
+    if (wide) wideScreen()
+    const user = userEvent.setup()
+    renderProblems()
+    await screen.findByText('40 problems logged')
+    await user.click(screen.getByLabelText('Search problems'))
+    await user.paste(query)
+  }
+
+  it('shows and highlights the part of the notes that matches, in any case', async () => {
+    await search('VALUE TO')
+    expect(screen.getByText('Showing 1 of 40')).toBeInTheDocument()
+    await waitFor(() => expect(marks()).toEqual(['value to']))
+    expect(screen.getByText('value to').closest('p')).toHaveTextContent('Notes: Hash map of value to index, one pass.')
+  })
+
+  it('highlights the title and keeps the new tab hint for screen readers', async () => {
+    await search('two su')
+    await waitFor(() => expect(marks()).toEqual(['Two Su']))
+    expect(screen.getByText('Two Su').closest('a')).toHaveTextContent(/^Two Sum \(opens in a new tab\)$/)
+    expect(screen.queryByText('Notes:')).not.toBeInTheDocument()
+  })
+
+  it('searches special characters as typed', async () => {
+    await search('a[i] + c++ (.*)', 'Keep a[i] + c++ (.*) in mind')
+    expect(screen.getByText('Showing 1 of 40')).toBeInTheDocument()
+    expect(marks()).toEqual(['a[i] + c++ (.*)'])
+  })
+
+  it('shows HTML in the notes as plain text', async () => {
+    await search('<img', 'Draw <img src=x onerror=alert(1)> first')
+    expect(marks()).toEqual(['<img'])
+    expect(document.querySelector('img')).toBeNull()
+    expect(screen.getByText('<img').closest('p')).toHaveTextContent('Draw <img src=x onerror=alert(1)> first')
+  })
+
+  it('shows no notes and no highlight without a search', async () => {
+    await search('   ')
+    expect(marks()).toEqual([])
+    expect(screen.queryByText('Notes:')).not.toBeInTheDocument()
+  })
+})
+
 describe('Problems on a wide screen', () => {
   it('shows a table with a column per field', async () => {
     useFreshRepository()
-    vi.mocked(window.matchMedia).mockImplementation(
-      (query: string) =>
-        ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
-    )
+    wideScreen()
     renderProblems()
     const table = await screen.findByRole('table', { name: /Your problems/ })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Problem', 'Platform', 'Topic', 'Difficulty', 'Next review', 'Reps', 'Actions'])
@@ -232,5 +293,12 @@ describe('filterProblems', () => {
   it('matches the title case-insensitively', async () => {
     const all = await useFreshRepository().listProblems()
     expect(filterProblems(all, { ...NO_FILTERS, query: 'COIN' }, '2026-01-01').map((p) => p.title)).toEqual(['Coin Change'])
+  })
+
+  it('matches the notes, and problems without notes don’t get in the way', async () => {
+    const all = await useFreshRepository().listProblems()
+    expect(all.some((p) => p.notes === undefined)).toBe(true)
+    expect(filterProblems(all, { ...NO_FILTERS, query: 'INDEGREE' }, '2026-01-01').map((p) => p.notes)).toEqual(['Kahn’s algorithm with indegree queue.'])
+    expect(filterProblems(all, { ...NO_FILTERS, query: 'undefined' }, '2026-01-01')).toEqual([])
   })
 })
